@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لعبة التحدي الكبرى</title>
+    <!-- Tailwind CSS للديزاين -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&display=swap');
+        body { font-family: 'Tajawal', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-900 text-white min-h-screen flex flex-col justify-between overflow-x-hidden">
+
+    <!-- رسالة الترحيب عند الدخول -->
+    <div id="welcome-screen" class="fixed inset-0 bg-slate-950 flex flex-col items-center justify-center z-50 p-4 transition-all duration-500">
+        <div class="text-center animate-bounce">
+            <h1 class="text-4xl md:text-6xl font-black text-amber-400 mb-6 tracking-wide drop-shadow-lg">
+                مرحبا وديع الله يسهل أصل موجود هنا
+            </h1>
+            <button onclick="startGame()" class="bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-600 hover:to-green-700 text-white text-xl font-bold px-10 py-4 rounded-full shadow-2xl transform hover:scale-105 transition-all cursor-pointer">
+                اضغط هنا وابدأ اللعب 🚀
+            </button>
+        </div>
+    </div>
+
+    <!-- المحتوى الرئيسي للعبة -->
+    <main class="flex-grow flex items-center justify-center p-4">
+        <div class="max-w-xl w-full bg-slate-800 rounded-2xl shadow-2xl border border-slate-700 p-6 md:p-8 relative">
+            
+            <!-- شريط التقدم -->
+            <div class="flex justify-between items-center mb-6 border-b border-slate-700 pb-4">
+                <span class="text-amber-400 font-bold text-lg">السؤال: <span id="question-number">1</span>/20</span>
+                <span class="text-slate-400 text-sm">ركز وماتغلطش!</span>
+            </div>
+
+            <!-- نص السؤال -->
+            <h2 id="question-text" class="text-xl md:text-2xl font-bold mb-8 text-right text-slate-100 leading-snug">
+                جاري تحميل السؤال...
+            </h2>
+
+            <!-- الاقتراحات الثلاثة -->
+            <div id="options-container" class="space-y-4">
+                <!-- الأزرار ستصنع بالـ JavaScript هنا -->
+            </div>
+
+            <!-- رسالة الخطأ (الأحمر) -->
+            <div id="error-message" class="hidden mt-6 p-4 bg-red-600 border-2 border-red-500 text-white text-center font-black rounded-xl text-lg animate-pulse shadow-lg">
+                ❌ يا بهيم تع زبي ركز مليح نيك!
+            </div>
+
+            <!-- رسالة النجاح والانتقال للسؤال الموالي -->
+            <div id="success-message" class="hidden mt-6 p-4 bg-emerald-600 border-2 border-emerald-500 text-white text-center font-black rounded-xl text-lg shadow-lg">
+                🎉 الله يسهل عليك كي ربحت العصبة لسؤال لي بعدو تفضك!
+            </div>
+
+            <!-- شاشة النهاية عند الفوز -->
+            <div id="win-screen" class="hidden absolute inset-0 bg-slate-800 rounded-2xl flex flex-col items-center justify-center text-center p-6">
+                <span class="text-6xl mb-4">👑</span>
+                <h2 class="text-3xl font-black text-emerald-400 mb-2">الف مبروك الفوز!</h2>
+                <p class="text-slate-300 mb-6">كملت الـ 20 سؤال بنجاح وطلعت مش بهيم!</p>
+                <button onclick="restartGame()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-6 py-2 rounded-lg transition">
+                    إعادة اللعب ثانية
+                </button>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- الفوتر السفلي الثابت -->
+    <footer class="bg-slate-950 border-t border-slate-800 py-4 text-center">
+        <p class="text-sm font-bold tracking-widest text-slate-400">
+            من تطوير <span class="text-transparent bg-clip-text bg-gradient-to-r from-red-500 via-amber-400 to-yellow-300 font-black">BOMBA ANTIBAN</span>
+        </p>
+    </footer>
+
+    <!-- منطق اللعبة بالـ JavaScript -->
+    <script>
+        // بنك الأسئلة (20 سؤال مع 3 اختيارات واد مبرمج صحيح)
+        const quizData = [
+            { q: "ما هو عاصمة تونس؟", words: ["تونس", "صفاقس", "سوسة"], correct: 0 },
+            { q: "كم عدد قارات العالم؟", words: ["5 قارات", "7 قارات", "9 قارات"], correct: 1 },
+            { q: "ما هو أسرع حيوان بري في العالم؟", words: ["الأسد", "الفهد", "الغزال"], correct: 1 },
+            { q: "أكبر محيط في العالم هو؟", words: ["المحيط الأطلسي", "المحيط الهندي", "المحيط الهادئ"], correct: 2 },
+            { q: "كوكب يلقب بالكوكب الأحمر؟", words: ["المريخ", "المشتري", "الزهرة"], correct: 0 },
+            { q: "من هو مخترع المصباح الكهربائي؟", words: ["نيوتن", "توماس أديسون", "أينشتاين"], correct: 1 },
+            { q: "ما هو المعدن السائل الوحيد؟", words: ["الزئبق", "الحديد", "النحاس"], correct: 0 },
+            { q: "كم عدد أسنان الإنسان البالغ؟", words: ["28 سن", "32 سن", "30 سن"], correct: 1 },
+            { q: "ما هي العملة الرسمية لليابان؟", words: ["الدولار", "اليوان", "الين"], correct: 2 },
+            { q: "لغة البرمجة الأكثر استخداماً لتطوير واجهات الويب؟", words: ["Python", "JavaScript", "C++"], correct: 1 },
+            { q: "أي شهر ميلادي يحتوي على أقل عدد من الأيام؟", words: ["فيفري (فبراير)", "جوان (يونيو)", "أوت (أغسطس)"], correct: 0 },
+            { q: "ما هو الغاز الأساسي الذي يتنفسه الإنسان؟", words: ["النيتروجين", "الأكسجين", "الهيدروجين"], correct: 1 },
+            { q: "كم دقيقة في الساعة؟", words: ["50 دقيقة", "60 دقيقة", "70 دقيقة"], correct: 1 },
+            { q: "ما هو أكبر حيوان على وجه الأرض؟", words: ["الفيل الأفريقي", "الحوت الأزرق", "الديناصور"], correct: 1 },
+            { q: "ما هو لون دم حيوان الأخطبوط؟", words: ["أحمر", "أزرق", "أخضر"], correct: 1 },
+            { q: "العضو المسؤول عن ضخ الدم في جسم الإنسان؟", words: ["الكبد", "الرئتين", "القلب"], correct: 2 },
+            { q: "ما هو الشيء الذي يكتب ولا يقرأ؟", words: ["القلم", "الكتاب", "السبورة"], correct: 0 },
+            { q: "كم عدد ألوان قوس قزح؟", words: ["6 ألوان", "7 ألوان", "8 ألوان"], correct: 1 },
+            { q: "ما هي أطول قصة نهر في العالم؟", words: ["نهر النيل", "نهر الأمازون", "نهر الميسيسيبي"], correct: 0 },
+            { q: "إذا ضربت 5 في 5 كم النتيجة يا ذكي؟", words: ["20", "25", "30"], correct: 1 }
+        ];
+
+        let currentQuestion = 0;
+        let isWaiting = false; // لمنع النقر المتعدد أثناء ظهور الرسائل
+
+        // إخفاء شاشة الترحيب وبدء اللعبة
+        function startGame() {
+            document.getElementById('welcome-screen').classList.add('opacity-0', 'pointer-events-none');
+            loadQuestion();
+        }
+
+        // تحميل السؤال الحالي
+        function loadQuestion() {
+            isWaiting = false;
+            document.getElementById('error-message').classList.add('hidden');
+            document.getElementById('success-message').classList.add('hidden');
+
+            const currentData = quizData[currentQuestion];
+            document.getElementById('question-number').innerText = currentQuestion + 1;
+            document.getElementById('question-text').innerText = currentData.q;
+
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+
+            currentData.words.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.innerText = option;
+                button.className = "w-full text-right bg-slate-700 hover:bg-slate-600 active:bg-slate-500 text-white font-semibold py-3 px-5 rounded-xl border border-slate-600 transition duration-200 cursor-pointer text-base md:text-lg block";
+                button.onclick = () => checkAnswer(index);
+                optionsContainer.appendChild(button);
+            });
+        }
+
+        // التحقق من الإجابة
+        function checkAnswer(selectedIndex) {
+            if (isWaiting) return;
+
+            const currentData = quizData[currentQuestion];
+            const errorMsg = document.getElementById('error-message');
+            const successMsg = document.getElementById('success-message');
+
+            if (selectedIndex === currentData.correct) {
+                // إجابة صحيحة
+                isWaiting = true;
+                errorMsg.classList.add('hidden');
+                successMsg.classList.remove('hidden');
+
+                setTimeout(() => {
+                    currentQuestion++;
+                    if (currentQuestion < quizData.length) {
+                        loadQuestion();
+                    } else {
+                        // نهاية اللعبة والفوز
+                        document.getElementById('win-screen').classList.remove('hidden');
+                    }
+                }, 2500); // تظهر رسالة النجاح لمدة ثانيتين ونصف ثم يمر السؤال الموالي
+            } else {
+                // إجابة خاطئة
+                errorMsg.classList.remove('hidden');
+            }
+        }
+
+        // إعادة تشغيل اللعبة من البداية
+        function restartGame() {
+            currentQuestion = 0;
+            document.getElementById('win-screen').classList.add('hidden');
+            loadQuestion();
+        }
+    </script>
+</body>
+</html>
